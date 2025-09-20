@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CuraMap - Médicos</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Página minimalista: apenas lista de médicos, um por bloco, ocupando bem a tela */
+    body { background: #eef8f2; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .wrap { min-height: 100dvh; display: grid; place-items: start center; padding: clamp(16px, 4vw, 48px) 16px 0; }
+    .list { width: min(960px, 100%); display: grid; gap: clamp(12px, 2.5vw, 18px); }
+    .doc { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: clamp(16px, 3vw, 28px); background: var(--white); border: 1px solid rgba(6,95,70,.08); border-radius: 16px; box-shadow: var(--shadow); }
+    .name { font-size: clamp(18px, 2.4vw, 24px); font-weight: 800; color: var(--slate-900); letter-spacing: .2px; }
+    .email { font-size: clamp(12px, 1.6vw, 14px); color: var(--slate-600); margin-top: 4px; }
+    .cta { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--emerald-900); color: #fff; font-weight: 600; box-shadow: var(--shadow); border: 1px solid transparent; }
+    .cta:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(6,78,59,.14); }
+    .back-btn { display: inline-block; padding: 12px 18px; border-radius: 12px; border: 2px solid var(--emerald-900); color: var(--emerald-900); font-weight: 600; background: #fff; transition: .2s; }
+    .back-btn:hover { background: var(--emerald-900); color: #fff; }
+    .state { width: min(960px, 100%); text-align: center; padding: 14px; border-radius: 14px; }
+    .state.empty { background:#f8fafc; border:1px dashed rgba(15,23,42,.15); color: var(--slate-600); }
+    .state.error { background:#fef2f2; border:1px solid #fecaca; color:#7f1d1d; }
+    @media (max-width: 640px) { .doc { grid-template-columns: 1fr; } .cta { justify-content: center; } }
+  </style>
+</head>
+<body>
+  <header class="header"><h1>Médicos disponíveis</h1></header>
+  <main class="wrap">
+    <div id="error" class="state error" style="display:none"></div>
+    <div id="empty" class="state empty" style="display:none">Nenhum médico encontrado.</div>
+    <div id="list" class="list" aria-live="polite"></div>
+    <div style="margin-top:24px; text-align:center;">
+      <a href="home.html" class="back-btn">← Voltar para Home</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const API_URL = localStorage.getItem('API_URL') || 'http://localhost:3333'
+      const listEl = document.getElementById('list')
+      const emptyEl = document.getElementById('empty')
+      const errorEl = document.getElementById('error')
+
+      function normalizePhone(raw) {
+        if (!raw) return null
+        const digits = String(raw).replace(/\D/g, '')
+        if (!digits) return null
+        return digits.startsWith('55') ? digits : '55' + digits
+      }
+
+      function waLink(doctor) {
+        const phone = normalizePhone(doctor.phone || doctor.whatsapp)
+        const msg = encodeURIComponent(`Olá ${doctor.name}, gostaria de agendar uma consulta pelo CuraMap.`)
+        return phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`
+      }
+
+      function render(doctors) {
+        listEl.innerHTML = ''
+        if (!doctors || doctors.length === 0) {
+          emptyEl.style.display = 'block'
+          return
+        }
+        emptyEl.style.display = 'none'
+
+        for (const d of doctors) {
+          const item = document.createElement('div')
+          item.className = 'doc'
+
+          const info = document.createElement('div')
+          const name = document.createElement('div')
+          name.className = 'name'
+          name.textContent = d.name || 'Médico(a)'
+          const email = document.createElement('div')
+          email.className = 'email'
+          email.textContent = d.email || ''
+          info.appendChild(name)
+          if (email.textContent) info.appendChild(email)
+
+          const a = document.createElement('a')
+          a.className = 'cta'
+          a.href = waLink(d)
+          a.target = '_blank'
+          a.rel = 'noopener'
+          a.textContent = 'WhatsApp'
+
+          item.appendChild(info)
+          item.appendChild(a)
+          listEl.appendChild(item)
+        }
+      }
+
+      async function load() {
+        try {
+          errorEl.style.display = 'none'
+          emptyEl.style.display = 'none'
+          listEl.innerHTML = ''
+
+          const res = await fetch(`${API_URL}/users/doctors`)
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}))
+            throw new Error(data.error || 'Falha ao carregar médicos')
+          }
+          const data = await res.json().catch(() => [])
+          render(Array.isArray(data) ? data : [])
+        } catch (e) {
+          errorEl.textContent = e && e.message ? e.message : 'Erro inesperado'
+          errorEl.style.display = 'block'
+        }
+      }
+
+      load()
+    })()
+  </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CuraMap - Criar conta</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Pequenos estilos específicos da página, usando tokens do style.css */
+    .auth-wrapper { padding: clamp(32px, 6vw, 64px) 0; }
+    .card { background: var(--white); border: 1px solid rgba(6,95,70,.08); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+    .card-header { height: 6px; background: var(--emerald-900); border-top-left-radius: var(--radius-lg); border-top-right-radius: var(--radius-lg); }
+    .card-body { padding: clamp(20px, 3.6vw, 32px); }
+    .form-row { display: grid; gap: 10px; margin-bottom: 14px; }
+    .label { font-size: 14px; font-weight: 600; color: var(--slate-700); }
+    .input, .select { width: 100%; padding: 12px 12px; border-radius: 10px; border: 1px solid rgba(15,23,42,.12); outline: none; background: #fff; font-size: 14px; color: var(--slate-900); }
+    .input:focus, .select:focus { border-color: var(--emerald-700); box-shadow: 0 0 0 3px rgba(4,120,87,.12); }
+    .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px; }
+    .muted { font-size: 12px; color: var(--slate-500); margin-top: 6px; }
+    .alert { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 12px 0 0; }
+    .alert.error { border: 1px solid #fecaca; background: #fef2f2; color: #7f1d1d; }
+    .alert.success { border: 1px solid #bbf7d0; background: #f0fdf4; color: #064e3b; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container">
+      <h1 class="logo">CuraMap</h1>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="sign-in.html">Entrar</a></li>
+          <li><a href="sign-up.html">Criar conta</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Conteúdo -->
+  <main class="auth-wrapper">
+    <div class="container" style="max-width: 720px;">
+      <div class="card">
+        <div class="card-header"></div>
+        <div class="card-body">
+          <h2 style="margin: 0; font-size: 22px; font-weight: 700; color: var(--slate-900);">Criar conta</h2>
+          <p class="muted">Preencha seus dados para acessar o CuraMap.</p>
+
+          <form id="signUpForm" class="form" novalidate>
+            <div class="form-row">
+              <label class="label" for="name">Nome completo</label>
+              <input class="input" type="text" id="name" name="name" placeholder="Ex.: João da Silva" required />
+            </div>
+
+            <div class="form-row">
+              <label class="label" for="email">E-mail</label>
+              <input class="input" type="email" id="email" name="email" placeholder="voce@exemplo.com" required />
+            </div>
+
+            <div class="form-row">
+              <label class="label" for="password">Senha</label>
+              <input class="input" type="password" id="password" name="password" placeholder="Mínimo 6 caracteres" minlength="6" required />
+            </div>
+
+            <div class="form-row">
+              <label class="label" for="role">Perfil</label>
+              <select class="select" id="role" name="role" required>
+                <option value="PATIENT" selected>Paciente</option>
+                <option value="DOCTOR">Médico</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+
+            <div id="alert" class="alert" style="display:none"></div>
+
+            <div class="actions">
+              <a class="btn btn-outline" href="index.html">Cancelar</a>
+              <button id="submitBtn" type="submit" class="btn">Criar conta</button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2025 CuraMap - Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Permite customizar a API pela localStorage se quiser: localStorage.setItem('API_URL', 'http://host:3333')
+      const API_URL = localStorage.getItem('API_URL') || 'http://localhost:3333'
+
+      const form = document.getElementById('signUpForm')
+      const submitBtn = document.getElementById('submitBtn')
+      const alertBox = document.getElementById('alert')
+
+      function showAlert(type, message) {
+        alertBox.style.display = 'block'
+        alertBox.textContent = message
+        alertBox.className = 'alert ' + (type === 'error' ? 'error' : 'success')
+      }
+
+      function clearAlert() {
+        alertBox.style.display = 'none'
+        alertBox.textContent = ''
+        alertBox.className = 'alert'
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault()
+        clearAlert()
+
+        const name = document.getElementById('name').value.trim()
+        const email = document.getElementById('email').value.trim()
+        const password = document.getElementById('password').value
+        const role = document.getElementById('role').value
+
+        if (!name || !email || !password) {
+          return showAlert('error', 'Preencha todos os campos obrigatórios')
+        }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          return showAlert('error', 'E-mail inválido')
+        }
+        if (password.length < 6) {
+          return showAlert('error', 'Senha inválida, no mínimo 6 caracteres')
+        }
+
+        submitBtn.disabled = true
+        submitBtn.textContent = 'Criando…'
+
+        try {
+          const res = await fetch(API_URL + '/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password, role })
+          })
+
+          const data = await res.json().catch(() => ({}))
+
+          if (!res.ok) {
+            const message = data && data.error ? data.error : 'Falha ao criar conta'
+            throw new Error(message)
+          }
+
+          showAlert('success', 'Conta criada com sucesso! Redirecionando…')
+
+          // Limpa o formulário
+          form.reset()
+
+          // Redireciona para sign-in
+          setTimeout(() => {
+            window.location.href = 'sign-in.html'
+          }, 900)
+        } catch (err) {
+          const message = err && err.message ? err.message : 'Erro inesperado'
+          showAlert('error', message)
+        } finally {
+          submitBtn.disabled = false
+          submitBtn.textContent = 'Criar conta'
+        }
+      })
+    })()
+  </script>
+</body>
+</html>
